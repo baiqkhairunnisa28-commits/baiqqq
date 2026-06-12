@@ -1,0 +1,52 @@
+setwd("C:/praktikum analisis multivariat")
+# Baca data CSV
+data <- read.csv("kuesoner 1.csv", header = TRUE, sep = ";")
+View(data)
+# Cek struktur data
+str(data)
+head(data)
+# Rekoding variabel respon
+# Y: 1 = Lulus, 2 = Tidak Lulus  --> 1 = Lulus, 0 = Tidak Lulus
+data$Y <- ifelse(data$Y == 1, 1, 0)
+data$Y <- factor(data$Y, levels = c(0,1),
+                 labels = c("Tidak Lulus", "Lulus"))
+
+# Pastikan variabel prediktor numeric
+data$X1 <- as.numeric(data$X1)
+data$X2 <- as.numeric(gsub(",", ".", data$X2))  # jika desimal koma
+data$X3 <- as.numeric(data$X3)
+
+# Statistik deskriptif
+summary(data[, c("X1","X2","X3")])
+table(data$Y)
+# Model regresi logistik (GLM)
+model_logit <- glm(
+  Y ~ X1 + X2 + X3,
+  data = data,
+  family = binomial(link = "logit")
+)
+
+# Ringkasan model
+summary(model_logit)
+exp(coef(model_logit))
+# Data baru untuk plot
+newdata <- data.frame(
+  X1 = mean(data$X1, na.rm = TRUE),
+  X2 = mean(data$X2, na.rm = TRUE),
+  X3 = seq(min(data$X3, na.rm = TRUE),
+           max(data$X3, na.rm = TRUE),
+           length.out = 100)
+)
+
+# Prediksi probabilitas kelulusan
+newdata$prob_lulus <- predict(model_logit,
+                              newdata,
+                              type = "response")
+
+# Plot kurva logistik
+plot(newdata$X3, newdata$prob_lulus,
+     type = "l",
+     lwd = 2,
+     xlab = "Nilai UAS",
+     ylab = "Probabilitas Lulus",
+     main = "Kurva Regresi Logistik Kelulusan Mahasiswa")
